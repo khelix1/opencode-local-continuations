@@ -25,6 +25,13 @@ test.each([
   },
   {
     channel: "local",
+    packaged: true,
+    appName: "OpenCode Local Continuations",
+    appID: "io.github.khelix1.opencode.continuations",
+    appUserModelID: "io.github.khelix1.opencode.continuations",
+  },
+  {
+    channel: "local",
     packaged: false,
     appName: "OpenCode Dev",
     appID: "ai.opencode.desktop.dev",

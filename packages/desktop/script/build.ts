@@ -22,8 +22,8 @@ await $`bun ./script/copy-metainfo.ts ${channel}`
 
 const built = await exists(path.join(cli, getCurrentCli().package.replace("@opencode/", "")))
 
-if (channel === "prod" && !built)
-  throw new Error(`Production desktop builds bundle the CLI from ${cli}; build it first`)
+if ((channel === "prod" || process.env.OPENCODE_CHANNEL === "local") && !built)
+  throw new Error(`This desktop build requires a local CLI in ${cli}; build it first`)
 
 if (built) await copyBuiltCliToResources(cli)
 

@@ -40,14 +40,24 @@ import { Plugin } from "../../plugin.js"
 import { PluginHooks } from "../../plugin/hooks.js"
 import { MAX_STEPS_PROMPT } from "./max-steps.js"
 
-const CONTINUE_AFTER_OUTPUT_LIMIT =
-  "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces."
+const CONTINUE_AFTER_OUTPUT_LIMIT = [
+  "Your last response hit the output token limit (stop reason: length). Continue only the unfinished part of the current request.",
+  "Take the smallest useful next step. For an edit, send one small targeted patch instead of rewriting a file.",
+  "For a review, inspect only the next relevant code path or give the concise result if you have enough evidence.",
+  "Preserve the original scope and permissions.",
+].join(" ")
 
 type DrainInput = Parameters<Interface["drain"]>[0]
 
 const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
+    const continuationLimit = Number(process.env.OPENCODE_OUTPUT_LIMIT_CONTINUATIONS?.trim() || "2")
+    const outputLimitContinuations =
+      Number.isSafeInteger(continuationLimit) && continuationLimit >= 0 && continuationLimit < Number.MAX_SAFE_INTEGER
+        ? continuationLimit
+        : 2
+    const outputLimitStreak = outputLimitContinuations + 1
     const bus = yield* Bus.Service
     const flags = yield* Flag.Service
     const lifecycle = yield* LocationLifecycle.Service
@@ -369,16 +379,19 @@ const layer = Layer.effect(
                 ),
               )
               .orderBy(desc(SessionMessageTable.seq))
-              .limit(3)
+              .limit(outputLimitStreak)
               .all()
               .pipe(Effect.orDie)
             const exhausted =
-              recent.length === 3 && recent.every((row) => row.type === "assistant" && row.finish === "length")
+              recent.length === outputLimitStreak && recent.every((row) => row.type === "assistant" && row.finish === "length")
             if (exhausted)
               return yield* new StepFailedError({
                 error: {
                   type: "output-limit",
-                  message: "Response still truncated after two output token limit continuations",
+                  message:
+                    outputLimitContinuations === 2
+                      ? "Response still truncated after two output token limit continuations"
+                      : `Response still truncated (output token limit continuations used: ${outputLimitContinuations})`,
                 },
               })
             if (outcome.needsContinuation) return true

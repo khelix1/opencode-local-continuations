@@ -6608,8 +6608,12 @@ describe("SessionRunnerLLM", () => {
 
   for (const type of ["text", "reasoning"] as const) {
     scenario(`continues ${type} after an output token limit`, function* (s) {
-      const nudge =
-        "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces."
+      const nudge = [
+        "Your last response hit the output token limit (stop reason: length). Continue only the unfinished part of the current request.",
+        "Take the smallest useful next step. For an edit, send one small targeted patch instead of rewriting a file.",
+        "For a review, inspect only the next relevant code path or give the concise result if you have enough evidence.",
+        "Preserve the original scope and permissions.",
+      ].join(" ")
       const partial =
         type === "text"
           ? [

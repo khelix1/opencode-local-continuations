@@ -12,7 +12,7 @@ import { CHANNEL } from "../constants"
 let probe: Promise<Endpoint | undefined> | undefined
 
 export function startSidecarProbe() {
-  if (!app.isPackaged) return
+  if (!app.isPackaged || CHANNEL === "local") return
   const version = CHANNEL === "beta" ? undefined : bundledVersion()
 
   if (version === "") return

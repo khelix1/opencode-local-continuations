@@ -234,6 +234,21 @@ const getBase = (appId: string): Configuration => {
 
 export function getConfig() {
   const channel = resolveChannel()
+  if (process.env.OPENCODE_CHANNEL === "local") {
+    const appId = "io.github.khelix1.opencode.continuations"
+    const base = getBase(appId)
+    return {
+      ...base,
+      appId,
+      productName: "OpenCode Local Continuations",
+      artifactName: "OpenCode-Local-Continuations-${version}-${arch}.AppImage",
+      protocols: [],
+      publish: null,
+      linux: { ...base.linux, target: ["AppImage"] },
+      extraResources: [...base.extraResources!, { from: "../../LICENSE", to: "LICENSE.OpenCode" }],
+    }
+  }
+
   const appId = APP_IDS[channel]
   const base = getBase(appId)
 
